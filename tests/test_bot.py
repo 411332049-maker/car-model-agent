@@ -146,3 +146,21 @@ def test_main_exits_when_token_missing(monkeypatch):
     with pytest.raises(SystemExit) as e:
         bot.main()
     assert e.value.code == 1
+
+
+def test_main_switches_console_to_utf8(monkeypatch):
+    # Windows 終端機預設 cp950，印出 emoji 或罕見字會丟 UnicodeEncodeError
+    out = io.TextIOWrapper(io.BytesIO(), encoding="cp950")
+    err = io.TextIOWrapper(io.BytesIO(), encoding="cp950")
+    monkeypatch.setattr(bot.sys, "stdout", out)
+    monkeypatch.setattr(bot.sys, "stderr", err)
+
+    def no_config():
+        raise bot.ConfigError("🚗 請在 .env 設定 DISCORD_TOKEN")
+
+    monkeypatch.setattr(bot, "load_config", no_config)
+    monkeypatch.setattr(bot.logging, "basicConfig", lambda **k: None)
+    monkeypatch.setattr(bot.logging, "FileHandler", lambda *a, **k: None)
+    with pytest.raises(SystemExit):
+        bot.main()
+    assert out.encoding == "utf-8" and err.encoding == "utf-8"

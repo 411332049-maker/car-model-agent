@@ -88,6 +88,9 @@ class CarBot(discord.Client):
 
 
 def main():
+    # Windows 終端機預設 cp950，遇到 emoji 或罕見字會讓 print / 日誌出錯
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",

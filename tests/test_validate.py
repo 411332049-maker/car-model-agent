@@ -231,3 +231,22 @@ def test_precheck_accepts_supported_images(name, ctype):
 ])
 def test_precheck_rejects(name, ctype, size):
     assert precheck_attachment(name, ctype, size) is False
+
+
+# ---------- 數字開頭、中間有空格或連字號的車牌（例如捷克車牌 4SK 1899） ----------
+
+@pytest.mark.parametrize("plate", ["4SK 1899", "4SK-1899", "4sk 1899", "1A2 3456", "2AB-0001"])
+def test_digit_first_plate_is_removed(plate):
+    assert scrub_plates(plate) == "[已移除]"
+
+
+def test_digit_first_plate_in_sentence():
+    assert sanitize_text("前保桿掛著 4SK 1899 的歐規車牌", 200) == "前保桿掛著 [已移除] 的歐規車牌"
+
+
+@pytest.mark.parametrize("text", [
+    "Model 3", "CX-5", "GT-R", "RAV4", "GR86", "X5", "MX-30", "F-150", "GLC300", "e-208",
+    "Kamiq", "Octavia RS", "3 Series 2024", "2024 款", "1.5 TSI", "A4 2020",
+])
+def test_names_and_years_still_kept(text):
+    assert scrub_plates(text) == text

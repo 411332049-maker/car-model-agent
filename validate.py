@@ -24,12 +24,18 @@ class ValidationError(Exception):
 
 # ---------- 清洗 ----------
 
-# 車牌：連字號兩側為「2～3 個字母」與「3～4 個數字」（順序不拘），或剛好 3 字母緊接 4 數字。
+# 車牌：
+#   1. 連字號兩側為「2～3 個字母」與「3～4 個數字」（順序不拘）：ABC-1234、AB-1234、1234-AB、ABC-123
+#   2. 剛好 3 字母緊接 4 數字：ABC1234
+#   3. 數字開頭的 3 碼（數字＋字母＋字母或數字），空格或連字號，再接 4 個數字：4SK 1899、4SK-1899、1A2 3456
 # 前後不可緊貼字母、數字或連字號，以免切掉較長字串的一部分。
 # 刻意不會比中 CX-5、GT-R、RAV4、Model 3、GR86、X5、MX-30、F-150、GLC300、e-208 等車款名稱。
 _PLATE_RE = re.compile(
     r"(?<![A-Za-z0-9-])"
-    r"(?:[A-Za-z]{2,3}-[0-9]{3,4}|[0-9]{3,4}-[A-Za-z]{2,3}|[A-Za-z]{3}[0-9]{4})"
+    r"(?:[A-Za-z]{2,3}-[0-9]{3,4}"
+    r"|[0-9]{3,4}-[A-Za-z]{2,3}"
+    r"|[A-Za-z]{3}[0-9]{4}"
+    r"|[0-9][A-Za-z][A-Za-z0-9][ -][0-9]{4})"
     r"(?![A-Za-z0-9-])"
 )
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -84,7 +90,8 @@ def make_car_key(brand_en: str, model_en: str) -> str:
 def parse_claude_output(stdout: str) -> dict:
     """解析 `claude -p --output-format json` 的外層結果，取出模型的結構化輸出。
 
-    結構化輸出優先取 `structured_output`；沒有時退回把 `result` 字串當 JSON 解析。
+    結構化輸出優先取 `structured_output`（2026-12-17 以 claude 2.1.351 實測確認此欄位存在，
+    `result` 則是同一份 JSON 的字串）；沒有時退回把 `result` 字串當 JSON 解析。
     """
     try:
         envelope = json.loads(stdout)
