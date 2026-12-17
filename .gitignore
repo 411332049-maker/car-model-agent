@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Car model agent: local photos and Excel log (personal data)
+data/
