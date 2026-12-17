@@ -60,8 +60,8 @@ flowchart TD
 一張照片的處理順序：
 
 1. `bot.py` 確認訊息在指定頻道、不是 bot 自己發的。
-2. 每個圖片附件先過 `rate_limit.py`，超過上限的直接回覆、不下載。
-3. 檢查副檔名、`content_type`、大小（以附件宣告的大小先擋一次，下載後再以實際位元組數確認），下載後用 Pillow 確認真的是 jpg / png / webp。
+2. 每個附件先依 Discord 宣告的副檔名、`content_type`、大小預檢（`validate.precheck_attachment`），不符合的直接回覆、不下載，也不佔速率限制名額。
+3. 通過預檢的照片再過 `rate_limit.py`，超過上限的直接回覆、不下載。下載後以實際位元組數確認大小，並用 Pillow 確認真的是 jpg / png / webp（`validate.check_image`）。
 4. 取得全域 `asyncio.Lock`，同一時間只跑一個辨識，Excel 也只有一個寫入者。
 5. `recognizer.py` 建立暫存資料夾、呼叫 claude -p，取回結果。
 6. `validate.py` 檢查與清洗，必要時要求 `recognizer.py` 重試一次。
@@ -80,7 +80,8 @@ car-model-agent/
 ├── stats.py            # 純函式運算：第 N 次、款數、品牌數、車庫、排行（不碰 Discord、不碰檔案）
 ├── rate_limit.py       # 每人滑動視窗計數（只在記憶體）
 ├── formatters.py       # 回覆文字、中英名稱組合、超過 2000 字拆訊息
-├── config.py           # 讀 .env、檢查必要設定、常數（上限、逾時、路徑）
+├── pipeline.py         # 一張照片的流程（存照片 → 辨識 → 決定 status → 寫 Excel → 統計 → 回覆）與文字指令，不依賴 Discord
+├── config.py           # 讀 .env、檢查必要設定
 ├── requirements.txt
 ├── .env.example        # 只有欄位名稱，沒有真實值
 ├── tests/
@@ -89,7 +90,10 @@ car-model-agent/
 │   ├── test_rate_limit.py  # 滑動視窗、每張分開算
 │   ├── test_formatters.py  # 中英名稱、拆訊息
 │   ├── test_storage.py     # 新增一列、原子寫入、檔名不受原始檔名影響
-│   └── test_recognizer.py  # 參數組成、環境變數白名單、重試規則（以假的子程序測試）
+│   ├── test_recognizer.py  # 參數組成、環境變數白名單、重試規則（以假的子程序測試）
+│   ├── test_pipeline.py    # status 決定、第 N 次、分人、指令完全相符
+│   ├── test_config.py      # 缺 token / 頻道 ID 時報錯、token 不出現在 repr
+│   └── test_bot.py         # 頻道過濾、附件預檢、速率限制、回覆不標記任何人（以假的 Discord 物件測試）
 └── data/               # 不進 git
     ├── car_log.xlsx
     └── photos/<user_id>/<record_id>.<ext>
